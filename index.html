@@ -160,51 +160,33 @@ body{background:var(--pg)}
 .pie-leg-item:last-child{border-bottom:0}
 .pie-dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
 @media(max-width:720px){.pie-grid{grid-template-columns:1fr}}
+@page{size:A4 landscape;margin:8mm}
 @media print{
-  .pie-svg circle,.pie-svg path,.pie-dot{print-color-adjust:exact;-webkit-print-color-adjust:exact}
-}
-.pie-card{padding:18px;display:flex;flex-wrap:wrap;gap:24px;align-items:center}
-.pie-box{display:flex;flex-direction:column;align-items:center;gap:8px}
-.pie-svg{width:190px;height:190px;border-radius:50%;box-shadow:var(--sh)}
-.pie-legend{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px}
-.pie-leg-item{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;padding:6px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--bd)}
-.pie-swatch{width:12px;height:12px;border-radius:50%;flex:none}
-@media print{
-  body.printing-lap .pie-svg,body.printing-lap .pie-swatch{print-color-adjust:exact;-webkit-print-color-adjust:exact}
-}
-.chart-row{display:grid;grid-template-columns:70px 1fr 110px;gap:10px;align-items:center;margin-bottom:8px;font-size:12px}
-.chart-bar-bg{background:var(--pg);border-radius:99px;height:14px;overflow:hidden}
-.chart-bar-fill{background:var(--ac);height:100%;border-radius:99px}
-.staff-row{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
-.log-item{padding:8px 0;border-bottom:1px solid var(--bd);font-size:12px}
-@media print{
-  body{background:#fff!important;color:#000!important}
+  @page{size:A4 landscape;margin:8mm}
+  html,body{background:#fff!important;color:#000!important;width:100%!important;margin:0!important;padding:0!important}
   #front,#app .top,#app .tabs,#app .no-print,.modal:not(#invModal){display:none!important}
-  #app{max-width:none;padding:0}
+  #app{max-width:none!important;width:100%!important;padding:0!important;margin:0!important}
+  img,svg,.pie-svg,.chart-bar-bg,.chart-bar-fill{max-width:100%!important;break-inside:avoid;page-break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .pie-svg circle,.pie-svg path,.pie-dot,.pie-swatch,.bw{print-color-adjust:exact;-webkit-print-color-adjust:exact}
   body.printing-lap #v1,body.printing-lap #v3,body.printing-lap #v4,body.printing-lap #v5{display:none!important}
-  body.printing-lap #v2{display:block!important}
-  body.printing-lap .rt{min-width:100%!important;font-size:11px}
-  body.printing-lap .bw{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body.printing-lap #v2{display:block!important;width:100%!important}
+  body.printing-lap .rt{min-width:100%!important;width:100%!important;font-size:11px}
+  body.printing-lap .pie-grid{grid-template-columns:1fr 1fr!important}
   body:not(.printing-lap) #v1,body:not(.printing-lap) #v2,body:not(.printing-lap) #v4,body:not(.printing-lap) #v5{display:none!important}
-  body:not(.printing-lap) #v3{display:block!important}
-  body:not(.printing-lap) .rk{min-width:100%!important;font-size:9.5px}
-  body:not(.printing-lap) .rk input,body:not(.printing-lap) .rk select{border:0!important;background:transparent!important;padding:0!important;width:auto!important}
-}
-@media(max-width:560px){
-#app{padding:10px 10px 40px}
-#app .top{padding:14px;border-radius:16px}
-#app h1{font-size:16px}
-#app .logo{width:38px;height:38px;padding:8px}
-#app .sub{font-size:12px}
-#app .card{padding:16px}
-#app .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#app .stat{padding:12px 10px 10px 14px}
-#app .stat b{font-size:16px;overflow-wrap:anywhere}
-#app .stat span{font-size:9px;letter-spacing:.03em}
-#app #rs{grid-template-columns:repeat(2,minmax(0,1fr))}
-#app .chip{display:none}
-#app #f button.p{width:100%}
-.staff-row{grid-template-columns:1fr 1fr}
+  body:not(.printing-lap) #v3{display:block!important;width:100%!important;zoom:var(--posko-zoom,1);break-inside:avoid;page-break-inside:avoid}
+  body:not(.printing-lap) #v3 .card,body:not(.printing-lap) #v3 .tw{overflow:visible!important;box-shadow:none!important;border:0!important;padding:0!important;background:#fff!important;max-width:100%!important}
+  body:not(.printing-lap) #v3 #cap_status{margin:4px 0!important}
+  body:not(.printing-lap) #v3 #kh{margin:4px 0!important;font-size:10px!important}
+  body:not(.printing-lap) .rk{min-width:0!important;width:100%!important;table-layout:fixed!important;font-size:8.5px!important;line-height:1.25!important;border-collapse:collapse!important}
+  body:not(.printing-lap) .rk th,body:not(.printing-lap) .rk td{padding:3px 3px!important;border:1px solid #cbd5e1!important;word-break:break-word!important;overflow-wrap:anywhere!important;white-space:normal!important}
+  body:not(.printing-lap) .rk th{background:#f1f5f9!important;color:#000!important;font-size:7.5px!important;text-align:center!important}
+  body:not(.printing-lap) .rk input,body:not(.printing-lap) .rk select{border:0!important;background:transparent!important;padding:0!important;margin:0!important;width:100%!important;max-width:100%!important;font-size:8.5px!important;line-height:1.2!important;appearance:none!important;-webkit-appearance:none!important;color:#000!important}
+  body:not(.printing-lap) .rk input.n{width:100%!important;text-align:center!important}
+  body:not(.printing-lap) .rk .chips{display:none!important}
+  body:not(.printing-lap) .rk details>summary{list-style:none!important;white-space:normal!important;font-size:8px!important}
+  body:not(.printing-lap) .rk details>summary::-webkit-details-marker{display:none!important}
+  #invModal{position:static!important;inset:auto!important;background:transparent!important;padding:0!important;overflow:visible!important}
+  #invModal .box{width:100%!important;max-width:none!important;box-shadow:none!important;border:1px solid #ccc!important;margin:0!important}
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -330,7 +312,7 @@ body{background:var(--pg)}
       <div class="bar" style="margin:12px 0 0">
         <button type="button" id="wa_rekap" class="btn-wa">Salin Rekap Harian untuk Grup WA</button>
         <button type="button" id="csv_rekap" class="btn-inv">Unduh Rekap Excel (CSV)</button>
-        <button type="button" onclick="window.print()">Cetak Jadwal Posko (PDF)</button>
+        <button type="button" onclick="fitPoskoOnePage();setPrintOrientation();window.print()">Cetak Jadwal Posko (PDF)</button>
       </div>
     </div>
     <div id="cap_status"></div>
@@ -462,7 +444,7 @@ body{background:var(--pg)}
     <div id="inv_body" class="inv-box"></div>
     <div class="bar no-print" style="margin:14px 0 0">
       <button type="button" id="inv_wa" class="btn-wa" style="flex:1">Kirim Rincian ke WhatsApp</button>
-      <button type="button" onclick="window.print()" class="btn-inv">Cetak / Simpan PDF</button>
+      <button type="button" onclick="fitPoskoOnePage();setPrintOrientation();window.print()" class="btn-inv">Cetak / Simpan PDF</button>
     </div>
   </div>
 </div>
@@ -1054,7 +1036,7 @@ $('exp_csv').onclick=()=>{
   const expRows=exps.map(x=>['','','','','','','','','',x.kat,x.tgl,Number(x.nom)||0,x.ket]);
   downloadCSV('Laporan_Reservasi_'+(a||'semua')+'.csv',[header,...body,[],['RINGKASAN UANG KELUAR (KEUANGAN)'],expHeader,...expRows]);
 };
-$('prt_lap').onclick=()=>{
+$('prt_lap').onclick=()=>{setPrintOrientation();
   document.body.classList.add('printing-lap');
   window.print();
   setTimeout(()=>document.body.classList.remove('printing-lap'),500);
@@ -1451,7 +1433,48 @@ fv.play().catch(()=>{});
     location.replace(location.pathname+location.search);
   };
 
-  const {data:{session}}=await sb.auth.getSession();
+  const {data:{session}} = await sb.auth.getSession();
+
+function fitPoskoOnePage(){
+  const v3=$('v3');
+  document.body.style.removeProperty('--posko-zoom');
+  if(!v3||v3.hidden||document.body.classList.contains('printing-lap'))return;
+  const targetW=1050;
+  const targetH=690;
+  const rect=v3.getBoundingClientRect();
+  const w=rect.width||targetW;
+  const h=v3.scrollHeight||rect.height||targetH;
+  const zW=w>targetW?(targetW/w):1;
+  const zH=h>targetH?(targetH/h):1;
+  const zoom=Math.min(1,zW,zH);
+  document.body.style.setProperty('--posko-zoom',zoom.toFixed(4));
+}
+window.addEventListener('beforeprint',fitPoskoOnePage);
+window.addEventListener('afterprint',()=>{
+  document.body.classList.remove('printing-lap');
+  document.body.style.removeProperty('--posko-zoom');
+});
+
+function setPrintOrientation(){
+  const imgs=[...document.querySelectorAll('img,svg,.pie-svg')];
+  const hasPortraitClip=imgs.some(el=>{
+    if(el.closest('[hidden]')||el.closest('#v1[hidden],#v2[hidden],#v3[hidden],#v4[hidden],#v5[hidden]'))return false;
+    const rect=el.getBoundingClientRect();
+    const natPortrait=(el.tagName==='IMG'&&el.naturalWidth&&el.naturalHeight)?(el.naturalHeight>el.naturalWidth):(rect.height>rect.width*1.05);
+    const cannotFullPage=rect.width<window.innerWidth*0.85||rect.height>window.innerHeight*0.85;
+    return natPortrait&&cannotFullPage;
+  });
+  let dyn=$('dynPageStyle');
+  if(!dyn){
+    dyn=document.createElement('style');
+    dyn.id='dynPageStyle';
+    document.head.appendChild(dyn);
+  }
+  dyn.textContent=hasPortraitClip
+    ?'@page{size:A4 landscape;margin:10mm}@media print{@page{size:A4 landscape;margin:10mm}}'
+    :'@page{size:A4 landscape;margin:10mm}@media print{@page{size:A4 landscape;margin:10mm}}';
+}
+}
   if(session)masuk(session);
 })();
 </script>
