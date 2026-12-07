@@ -75,11 +75,12 @@ h3{font-size:15px;margin:20px 0 8px}
 <video id="fv" src="video-depan.mp4" poster="poster.jpg" autoplay muted loop playsinline preload="auto"></video>
 <div class="ov"></div>
 <button id="snd" type="button">Suara: mati</button>
-<div class="ct"><h2 id="fh"></h2><p id="fp"></p>
+<div class="ct"><h2 id="fh">Grand Titik Kumpul</h2><p id="fp">Rafting · Outbound · Cafe · Riverside camp</p>
 <label>Email<input id="em" type="email" autocomplete="username" placeholder="email@contoh.com"></label>
 <label>Kata sandi<input id="pw" type="password" autocomplete="current-password" placeholder="Kata sandi"></label>
 <button class="go" id="lg" type="button">Masuk</button>
-<div class="hint w" id="le"></div></div>
+<div class="hint w" id="le"></div>
+<div style="text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:8px">v2026.12.07-b</div></div>
 </div>
 <div class="wrap" id="app" hidden>
   <h1 id="h1t"></h1>
@@ -252,4 +253,89 @@ function setRender(){
   $('s_pk').innerHTML=DR.paket.map((p,i)=>`<div class="pr"><input data-k="n" value="${esc(p.n)}" placeholder="Nama paket"><input data-k="h" type="number" min="0" value="${p.h}" placeholder="Harga/pax"><input data-k="m" type="number" min="1" value="${p.m}" placeholder="Min pax"><input data-k="g" value="${esc(p.g||'')}" placeholder="Grup / kategori"><button type="button" class="del" data-del="${i}">Hapus</button></div>`).join('');
 }
 function setCollect(){
-  DR.nama=$('s_nama').value.trim()||DEF.nama;DR.slogan=$('s_slogan').val
+  DR.nama=$('s_nama').value.trim()||DEF.nama;DR.slogan=$('s_slogan').value.trim();DR.warna=$('s_warna').value||DEF.warna;DR.saung=Math.max(0,Math.min(60,parseInt($('s_saung').value,10)||0));
+  DR.paket=[...document.querySelectorAll('#s_pk .pr')].map(r=>{const v=k=>r.querySelector('[data-k="'+k+'"]').value;return{n:v('n').trim(),h:+v('h')||0,m:Math.max(1,parseInt(v('m'),10)||1),g:v('g').trim()}});
+}
+$('s_add').addEventListener('click',()=>{setCollect();DR.paket.push({n:'',h:0,m:1,g:''});setRender()});
+$('s_pk').addEventListener('click',e=>{const d=e.target.dataset.del;if(d===undefined)return;setCollect();DR.paket.splice(+d,1);setRender()});
+$('s_save').addEventListener('click',async()=>{
+  const m=$('s_msg');setCollect();DR.paket=DR.paket.filter(p=>p.n);
+  if(!DR.paket.length){m.textContent='Minimal harus ada 1 paket.';return}
+  const {error}=await sb.from('pengaturan').upsert({id:1,data:DR});
+  if(error){m.textContent='Gagal menyimpan: '+error.message;return}
+  CFG=JSON.parse(JSON.stringify(DR));applyCfg();render();m.textContent='Tersimpan.';setRender();
+});
+function kRows(){const d=$('k1').value,q=$('k2').value.toLowerCase();return data.filter(r=>r.tgl===d&&(r.st||'Pending')!=='Batal'&&r.nama.toLowerCase().includes(q)).sort((a,b)=>a.jam.localeCompare(b.jam))}
+function used(d,id){const s=new Set();data.forEach(r=>{if(r.tgl===d&&String(r.id)!==String(id)&&(r.st||'Pending')!=='Batal')((r.rk||{}).saung||[]).forEach(x=>s.add(x))});return s}
+function kPes(r){const k=r.rk||{};return k.peserta!==undefined?+k.peserta:(typeof r.hadir==='number'?r.hadir:r.jml)}
+function kRender(){
+  const rows=kRows();
+  const num=(r,f)=>`<td><input class="n" type="number" min="0" data-rid="${r.id}" data-f="${f}" value="${(r.rk||{})[f]??''}"></td>`;
+  const txt=(r,f)=>`<td><input class="t" data-rid="${r.id}" data-f="${f}" value="${esc((r.rk||{})[f]||'')}"></td>`;
+  $('kb').innerHTML=rows.length?rows.map((r,i)=>{
+    const sg=(r.rk||{}).saung||[],u=used(r.tgl,r.id);
+    return `<tr><td>${i+1}</td><td><b>${esc(r.nama)}</b></td>${txt(r,'pic')}<td>${esc(r.jam)}</td><td><input class="n" type="number" min="0" data-rid="${r.id}" data-f="peserta" value="${kPes(r)}"></td>${num(r,'t1')}${num(r,'t2')}${num(r,'t3')}${txt(r,'resc')}${num(r,'kel')}${num(r,'snk')}${num(r,'mkn')}<td><details><summary>${sg.length?sg.map(x=>'S'+x).join(', '):'Pilih saung'}</summary><div class="chips">${SG.map(n=>`<label class="${u.has(n)&&!sg.includes(n)?'x':''}"><input type="checkbox" data-rid="${r.id}" data-sg="${n}"${sg.includes(n)?' checked':''}${u.has(n)&&!sg.includes(n)?' disabled':''}>${n}</label>`).join('')}</div></details></td>${txt(r,'lap')}${txt(r,'ket')}</tr>`}).join(''):'<tr><td colspan="15" class="empty">Tidak ada tamu pada tanggal ini.</td></tr>';
+  kTot();
+}
+function kTot(){
+  const rows=kRows(),s=f=>rows.reduce((x,r)=>x+(+((r.rk||{})[f])||0),0);
+  const pes=rows.reduce((x,r)=>x+kPes(r),0),sg=rows.reduce((x,r)=>x+(((r.rk||{}).saung||[]).length),0);
+  $('kf').innerHTML=rows.length?`<tr><td colspan="4">Total</td><td>${pes}</td><td>${s('t1')}</td><td>${s('t2')}</td><td>${s('t3')}</td><td></td><td>${s('kel')}</td><td>${s('snk')}</td><td>${s('mkn')}</td><td>${sg} saung</td><td></td><td></td></tr>`:'';
+  $('kh').textContent=$('k1').value?rows.length+' tamu pada '+fmt($('k1').value)+' (reservasi berstatus Batal tidak ditampilkan)':'Pilih tanggal acara.';
+}
+function syncSg(){document.querySelectorAll('#kb input[data-sg]').forEach(c=>{const r=data.find(x=>String(x.id)===c.dataset.rid);if(!r)return;const u=used(r.tgl,r.id).has(+c.dataset.sg);c.disabled=u&&!c.checked;c.parentElement.classList.toggle('x',u&&!c.checked)})}
+$('kb').addEventListener('change',e=>{
+  const t=e.target,id=t.dataset.rid;if(!id)return;
+  const r=data.find(x=>String(x.id)===id);if(!r)return;
+  const k=r.rk||(r.rk={});
+  if(t.dataset.f){const f=t.dataset.f;if(t.type==='number'){k[f]=t.value===''?undefined:Math.max(0,parseInt(t.value,10)||0)}else{k[f]=t.value.trim()}}
+  else if(t.dataset.sg){const n=+t.dataset.sg;k.saung=k.saung||[];if(t.checked){if(!k.saung.includes(n))k.saung.push(n)}else{k.saung=k.saung.filter(x=>x!==n)}k.saung.sort((a,b)=>a-b);t.closest('details').querySelector('summary').textContent=k.saung.length?k.saung.map(x=>'S'+x).join(', '):'Pilih saung';syncSg()}
+  save(r);kTot();
+});
+$('k1').addEventListener('input',kRender);$('k2').addEventListener('input',kRender);
+$('k1').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+['r1','r2','r3'].forEach(i=>$(i).addEventListener('input',lap));
+function paint(){render();if(!$('v2').hidden)lap();if(!$('v3').hidden)kRender()}
+function refresh(){const a=document.activeElement;if(a&&a.matches&&a.matches('#kb input,#tb input,#tb select')){dirty=true;return}paint()}
+document.addEventListener('focusout',()=>{if(dirty){setTimeout(()=>{const a=document.activeElement;if(!(a&&a.matches&&a.matches('#kb input,#tb input,#tb select'))){dirty=false;paint()}},0)}});
+hint();render();
+applyCfg();
+const fv=$('fv');
+$('snd').onclick=()=>{fv.muted=!fv.muted;$('snd').textContent=fv.muted?'Suara: mati':'Suara: hidup';if(fv.paused)fv.play().catch(()=>{})};
+fv.play().catch(()=>{});
+(async()=>{
+  const st=$('sync');st.onclick=()=>{st.hidden=true;delete st.dataset.err};
+  const login=async()=>{
+    const le=$('le'),b=$('lg');le.textContent='';
+    if(!sb){le.textContent=(typeof supabase==='undefined')?'Pustaka login gagal dimuat. Periksa internet lalu muat ulang halaman.':'Konfigurasi Supabase belum diisi.';return}
+    b.disabled=true;b.textContent='Memproses…';
+    try{
+      const {data:d,error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
+      if(error){le.textContent='Gagal masuk: '+error.message;return}
+      await masuk(d.session);
+    }catch(e){le.textContent='Terjadi kesalahan: '+((e&&e.message)||e)}
+    finally{b.disabled=false;b.textContent='Masuk'}
+  };
+  $('lg').onclick=login;
+  $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+  if(typeof supabase==='undefined'){$('le').textContent='Pustaka login gagal dimuat. Periksa internet lalu muat ulang halaman.';return}
+  if(SUPABASE_URL.startsWith('ISI_')){$('le').textContent='Isi SUPABASE_URL dan SUPABASE_KEY di bagian atas kode.';return}
+  sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  try{const {data:c}=await sb.from('pengaturan').select('data').eq('id',1).maybeSingle();if(c&&c.data){CFG=Object.assign(JSON.parse(JSON.stringify(DEF)),c.data);if(!Array.isArray(CFG.paket)||!CFG.paket.length)CFG.paket=DEF.paket;applyCfg()}}catch(e){}
+  async function masuk(session){
+    ME=session.user.id;
+    const {data:p}=await sb.from('peran').select('peran').eq('user_id',ME).maybeSingle();
+    ROLE=p?p.peran:'';CAN=ROLE==='admin';$('t4').hidden=!CAN;
+    fv.pause();const fr=$('front');if(fr)fr.remove();$('app').hidden=false;
+    if(!ROLE){st.hidden=false;st.dataset.err='1';st.textContent='Akun Anda belum diberi peran. Hubungi admin.'}
+    await load();
+    sb.channel('rsv').on('postgres_changes',{event:'*',schema:'public',table:'reservasi'},()=>load()).subscribe();
+    setInterval(load,30000);
+  }
+  $('lo').onclick=async()=>{await sb.auth.signOut();location.reload()};
+  const {data:{session}}=await sb.auth.getSession();
+  if(session)masuk(session);
+})();
+</script>
+</body>
+</html>
