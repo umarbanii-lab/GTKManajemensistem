@@ -293,8 +293,6 @@ body{background:var(--pg)}
     <div id="rs" class="stats" style="margin-top:16px"></div>
     <h3>Grafik tren pendapatan & peserta per bulan</h3>
     <div class="card chart-wrap" id="rchart"></div>
-    <h3>Grafik pie proporsi paket & keuangan</h3>
-    <div class="pie-grid" id="rpie"></div>
     <h3>Grafik komposisi / pie (paket & keuangan)</h3>
     <div class="card pie-card" id="rpie"></div>
     <h3>Per paket</h3><div class="card tw" id="rk"></div>
@@ -1434,6 +1432,8 @@ fv.play().catch(()=>{});
   };
 
   const {data:{session}} = await sb.auth.getSession();
+  if(session)masuk(session);
+})();
 
 function fitPoskoOnePage(){
   const v3=$('v3');
@@ -1474,9 +1474,6 @@ function setPrintOrientation(){
     ?'@page{size:A4 landscape;margin:10mm}@media print{@page{size:A4 landscape;margin:10mm}}'
     :'@page{size:A4 landscape;margin:10mm}@media print{@page{size:A4 landscape;margin:10mm}}';
 }
-}
-  if(session)masuk(session);
-})();
 </script>
 </body>
 </html>
