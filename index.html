@@ -161,7 +161,7 @@ body{background:var(--pg)}
 <label>Kata sandi<input id="pw" type="password" autocomplete="current-password" placeholder="Kata sandi"></label>
 <button class="go" id="lg" type="button">Masuk</button>
 <div class="hint w" id="le"></div>
-<div style="text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:8px">v2026.12.07-f</div></div>
+<div style="text-align:center;font-size:11px;color:rgba(255,255,255,.5);margin-top:8px">v2026.12.07-g</div></div>
 </div>
 <div class="wrap" id="app" hidden>
   <header class="top">
@@ -271,7 +271,7 @@ body{background:var(--pg)}
 // ISI DUA BARIS INI (Supabase > Project Settings > API)
 const SUPABASE_URL='https://srctsceontuovvnlsgxg.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyY3RzY2VvbnR1b3Z2bmxzZ3hnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NTk3ODEsImV4cCI6MjExMjAzNTc4MX0.6MRegJ3Nlatnz9wsGE4zWV0NAiJvBlawibAN-Nu0ASQ';
-const AUTH_DOMAIN='gtk.local';
+const AUTH_DOMAIN='gtkrafting.com';
 const KEY='reservasi-acara';
 let data=[];let asc=true;let sb=null,ME=null,CAN=false,ROLE='',NM={},dirty=false;
 const $=id=>document.getElementById(id);
@@ -296,4 +296,4 @@ function render(){
 }
 $('f').addEventListener('submit',e=>{
   e.preventDefault();
-  const idx=+$('lay').value,p=PK[idx],jml=parse
+  const idx=+$('lay').value,p=PK[idx],jml=
