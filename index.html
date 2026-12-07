@@ -236,7 +236,7 @@ body{background:var(--pg)}
   <div class="tabs">
     <button id="t1" class="on" type="button">Reservasi</button>
     <button id="t3" type="button">Rekapitulasi</button>
-    <button id="t5" type="button">Keuangan</button>
+    <button id="t5" type="button" hidden>Keuangan</button>
     <button id="t2" type="button">Laporan</button>
     <button id="t4" type="button" hidden>Pengaturan</button>
   </div>
@@ -1063,6 +1063,7 @@ window.addEventListener('afterprint',()=>document.body.classList.remove('printin
 
 // TAB 5: KEUANGAN & LABA BERSIH
 function finRender(){
+  if(!CAN)return;
   const a=$('f1').value,b=$('f2').value;
   const aktif=data.filter(r=>(r.st||'Pending')!=='Batal'&&(!a||r.tgl>=a)&&(!b||r.tgl<=b));
   const exps=(CFG.expenses||[]).filter(x=>(!a||x.tgl>=a)&&(!b||x.tgl<=b));
@@ -1121,6 +1122,7 @@ $('ex_tb').addEventListener('click',async e=>{
 
 // NAVIGASI TAB
 function tab(n){
+  if((n===4||n===5)&&!CAN)n=1;
   [1,2,3,4,5].forEach(i=>{
     if($('v'+i))$('v'+i).hidden=n!==i;
     if($('t'+i))$('t'+i).classList.toggle('on',n===i);
@@ -1424,6 +1426,8 @@ fv.play().catch(()=>{});
     ROLE=p?p.peran:'';
     CAN=ROLE==='admin';
     $('t4').hidden=!CAN;
+    $('t5').hidden=!CAN;
+    if(!CAN&&!$('v5').hidden)tab(1);
     $('rolechip').textContent=ROLE?ROLE.charAt(0).toUpperCase()+ROLE.slice(1):'';
     fv.pause();
     const fr=$('front');if(fr)fr.remove();
