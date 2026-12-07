@@ -152,6 +152,26 @@ body{background:var(--pg)}
 .inv-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--bd)}
 .inv-row:last-child{border-bottom:0}
 .chart-wrap{padding:16px}
+.pie-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:8px}
+.pie-card{display:flex;align-items:center;gap:18px;padding:18px;flex-wrap:wrap}
+.pie-svg{width:170px;height:170px;flex:none}
+.pie-leg{flex:1;min-width:160px;font-size:12px}
+.pie-leg-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--bd)}
+.pie-leg-item:last-child{border-bottom:0}
+.pie-dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+@media(max-width:720px){.pie-grid{grid-template-columns:1fr}}
+@media print{
+  .pie-svg circle,.pie-svg path,.pie-dot{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+.pie-card{padding:18px;display:flex;flex-wrap:wrap;gap:24px;align-items:center}
+.pie-box{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pie-svg{width:190px;height:190px;border-radius:50%;box-shadow:var(--sh)}
+.pie-legend{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px}
+.pie-leg-item{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;padding:6px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--bd)}
+.pie-swatch{width:12px;height:12px;border-radius:50%;flex:none}
+@media print{
+  body.printing-lap .pie-svg,body.printing-lap .pie-swatch{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
 .chart-row{display:grid;grid-template-columns:70px 1fr 110px;gap:10px;align-items:center;margin-bottom:8px;font-size:12px}
 .chart-bar-bg{background:var(--pg);border-radius:99px;height:14px;overflow:hidden}
 .chart-bar-fill{background:var(--ac);height:100%;border-radius:99px}
@@ -291,6 +311,10 @@ body{background:var(--pg)}
     <div id="rs" class="stats" style="margin-top:16px"></div>
     <h3>Grafik tren pendapatan & peserta per bulan</h3>
     <div class="card chart-wrap" id="rchart"></div>
+    <h3>Grafik pie proporsi paket & keuangan</h3>
+    <div class="pie-grid" id="rpie"></div>
+    <h3>Grafik komposisi / pie (paket & keuangan)</h3>
+    <div class="card pie-card" id="rpie"></div>
     <h3>Per paket</h3><div class="card tw" id="rk"></div>
     <h3>Per status</h3><div class="card tw" id="rst"></div>
     <h3>Per bulan</h3><div class="card tw" id="rb"></div>
@@ -843,6 +867,40 @@ function tbl(m,lab){
   }).join('')+'</tbody></table>';
 }
 
+const PIE_COLORS=['#2563eb','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4','#ec4899','#84cc16','#f97316','#6366f1'];
+function buildPieSVG(items,title,unitFn){
+  const valid=items.filter(it=>it.val>0);
+  const total=valid.reduce((s,it)=>s+it.val,0);
+  if(!total){
+    return `<div class="card pie-card"><div class="pie-leg"><b>${esc(title)}</b><div class="empty" style="padding:16px 0">Belum ada data pada periode ini.</div></div></div>`;
+  }
+  let cum=0,paths='';
+  const cx=85,cy=85,r=72;
+  valid.forEach((it,idx)=>{
+    const col=PIE_COLORS[idx%PIE_COLORS.length];
+    const pct=it.val/total;
+    const a1=cum*2*Math.PI-Math.PI/2;
+    cum+=pct;
+    const a2=cum*2*Math.PI-Math.PI/2;
+    if(valid.length===1){
+      paths+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}"></circle>`;
+    }else{
+      const x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);
+      const x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2);
+      const lg=pct>0.5?1:0;
+      paths+=`<path d="M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${lg} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${col}"></path>`;
+    }
+  });
+  const leg=valid.map((it,idx)=>{
+    const col=PIE_COLORS[idx%PIE_COLORS.length];
+    const pctStr=(it.val/total*100).toFixed(1)+'%';
+    return `<div class="pie-leg-item"><span><i class="pie-dot" style="background:${col}"></i> ${esc(it.label)}</span><span style="white-space:nowrap"><b>${unitFn(it.val)}</b> <small>(${pctStr})</small></span></div>`;
+  }).join('');
+  return `<div class="card pie-card">
+    <svg class="pie-svg" viewBox="0 0 170 170" role="img" aria-label="${esc(title)}">${paths}</svg>
+    <div class="pie-leg"><div style="font-weight:700;margin-bottom:6px">${esc(title)}</div>${leg}</div>
+  </div>`;
+}
 function lap(){
   const a=$('r1').value,b=$('r2').value,s=$('r3').value;
   const rs=data.filter(r=>(!a||r.tgl>=a)&&(!b||r.tgl<=b)&&(!s||(r.st||'Pending')===s));
@@ -850,6 +908,9 @@ function lap(){
   const inc=aktif.reduce((x,r)=>x+kHarga(r),0);
   const dpIn=aktif.reduce((x,r)=>x+paidTotal(r),0);
   const piutang=Math.max(0,inc-dpIn);
+  const exps=(CFG.expenses||[]).filter(x=>(!a||x.tgl>=a)&&(!b||x.tgl<=b));
+  const keluar=exps.reduce((x,e)=>x+(Number(e.nom)||0),0);
+  const laba=inc-keluar;
 
   $('rs').innerHTML=[
     [rs.length,'Reservasi'],
@@ -858,6 +919,8 @@ function lap(){
   ].concat(CAN?[
     [rp(inc),'Estimasi Omzet'],
     [rp(dpIn),'Uang Masuk (DP/Lunas)'],
+    [rp(keluar),'Uang Keluar (Keuangan)'],
+    [rp(laba),'Estimasi Laba Bersih'],
     [rp(piutang),'Sisa Piutang Tamu']
   ]:[]).map(x=>'<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
 
@@ -876,9 +939,97 @@ function lap(){
     }).join('');
   }
 
-  $('rk').innerHTML=tbl(grp(rs,r=>r.lay),'Paket');
+function renderPieChart(entries, totalVal, titleText, formatVal){
+  const palette=['#2563eb','#10b981','#f59e0b','#8b5cf6','#ef4444','#06b6d4','#ec4899','#84cc16','#f97316','#14b8a6'];
+  if(!entries.length||totalVal<=0){
+    return `<div class="pie-box"><div class="empty">${esc(titleText)}:<br>Belum ada data.</div></div>`;
+  }
+  let acc=0;
+  const stops=[];
+  const items=entries.map((it,idx)=>{
+    const color=palette[idx%palette.length];
+    const pct=(it.val/totalVal)*100;
+    const start=acc;
+    acc+=pct;
+    stops.push(`${color} ${start.toFixed(2)}% ${acc.toFixed(2)}%`);
+    return {label:it.label,val:it.val,pct,color};
+  });
+  return `
+    <div class="pie-box">
+      <div style="font-size:12px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.04em">${esc(titleText)}</div>
+      <div class="pie-svg" style="background:conic-gradient(${stops.join(',')})"></div>
+      <small>Total: <b>${esc(formatVal(totalVal))}</b></small>
+    </div>
+    <div class="pie-legend">
+      ${items.map(it=>`
+        <div class="pie-leg-item">
+          <span style="display:flex;align-items:center;gap:8px;min-width:0"><span class="pie-swatch" style="background:${it.color}"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.label)}</span></span>
+          <span style="white-space:nowrap"><b>${esc(formatVal(it.val))}</b> <small>(${it.pct.toFixed(1)}%)</small></span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+  const byPaket=grp(rs,r=>r.lay);
+  const pakEntries=Object.keys(byPaket).sort().map(k=>({label:k,val:CAN?byPaket[k].t:byPaket[k].p}));
+  const pakTotal=pakEntries.reduce((s,x)=>s+x.val,0);
+  const finEntries=CAN?[
+    {label:'Estimasi Omzet (Rekap)',val:inc},
+    {label:'Uang Masuk (DP/Lunas)',val:dpIn},
+    {label:'Uang Keluar (Keuangan)',val:keluar},
+    {label:'Sisa Piutang Tamu',val:piutang}
+  ].filter(x=>x.val>0):[];
+  const finTotal=finEntries.reduce((s,x)=>s+x.val,0);
+  $('rpie').innerHTML=
+    renderPieChart(pakEntries,pakTotal,CAN?'Pie Omzet per Paket':'Pie Peserta per Paket',CAN?rp:v=>v+' pax')+
+    (CAN?renderPieChart(finEntries,finTotal,'Pie Ringkasan Keuangan',rp):'');
+
+  const byPkg=grp(rs,r=>r.lay);
+  const pkgItems=Object.keys(byPkg).sort().map(k=>({label:k,val:CAN?byPkg[k].t:byPkg[k].p}));
+  const finItems=CAN?[
+    {label:'Uang Masuk (DP/Lunas)',val:dpIn},
+    {label:'Sisa Piutang Tamu',val:piutang},
+    {label:'Uang Keluar (Keuangan)',val:keluar}
+  ]:[
+    {label:'Peserta Hadir',val:rs.reduce((x,r)=>x+hd(r),0)},
+    {label:'Selisih Belum Hadir',val:Math.max(0,rs.reduce((x,r)=>x+r.jml,0)-rs.reduce((x,r)=>x+hd(r),0))}
+  ];
+  $('rpie').innerHTML=
+    buildPieSVG(pkgItems,CAN?'Proporsi Omzet per Paket':'Proporsi Peserta per Paket',v=>CAN?rp(v):v+' pax')+
+    buildPieSVG(finItems,CAN?'Komposisi Kas Masuk, Piutang & Keluar':'Proporsi Kehadiran Peserta',v=>CAN?rp(v):v+' pax');
+
+  $('rk').innerHTML=tbl(byPkg,'Paket');
   $('rst').innerHTML=tbl(grp(rs,r=>r.st||'Pending'),'Status');
   $('rb').innerHTML=tbl(grp(rs,r=>r.tgl.slice(5,7)+'/'+r.tgl.slice(0,4)),'Bulan');
+  if(!$('rex')){
+    const h3=document.createElement('h3');
+    h3.textContent='Uang keluar per kategori (dari halaman keuangan)';
+    const box=document.createElement('div');
+    box.id='rex';
+    box.className='card tw';
+    $('v2').appendChild(h3);
+    $('v2').appendChild(box);
+  }
+  const exMap={};
+  exps.forEach(x=>{
+    const k=x.kat||'Lain-lain';
+    exMap[k]=exMap[k]||{n:0,t:0};
+    exMap[k].n++;
+    exMap[k].t+=(Number(x.nom)||0);
+  });
+  const exKeys=Object.keys(exMap).sort();
+  if(!exKeys.length){
+    $('rex').innerHTML='<div class="empty">Tidak ada data uang keluar pada periode ini.</div>';
+  }else{
+    const mxEx=Math.max(1,...exKeys.map(k=>exMap[k].t));
+    $('rex').innerHTML='<table class="rt"><thead><tr><th>Kategori Pengeluaran</th><th>Jumlah Transaksi</th><th>Uang Keluar</th><th style="width:20%"></th></tr></thead><tbody>'+
+      exKeys.map(k=>{
+        const item=exMap[k];
+        return '<tr><td>'+esc(k)+'</td><td>'+item.n+'</td><td><b>'+rp(item.t)+'</b></td><td><div class="bw" style="width:'+Math.round(item.t/mxEx*100)+'%"></div></td></tr>';
+      }).join('')+
+      '</tbody><tfoot><tr><td>Total Uang Keluar</td><td>'+exps.length+'</td><td><b>'+rp(keluar)+'</b></td><td></td></tr></tfoot></table>';
+  }
 }
 
 // EKSPOR CSV / EXCEL
@@ -893,12 +1044,15 @@ function downloadCSV(filename,rows){
 $('exp_csv').onclick=()=>{
   const a=$('r1').value,b=$('r2').value,s=$('r3').value;
   const rs=data.filter(r=>(!a||r.tgl>=a)&&(!b||r.tgl<=b)&&(!s||(r.st||'Pending')===s));
+  const exps=(CFG.expenses||[]).filter(x=>(!a||x.tgl>=a)&&(!b||x.tgl<=b));
   const header=['No','Nama Tamu','No HP','Tanggal','Jam','Peserta Booking','Hadir','Paket','Status','Total Tagihan','Sudah Dibayar','Sisa Tagihan','Keterangan'];
   const body=rs.map((r,i)=>{
     const t=netBill(r),p=paidTotal(r);
     return [i+1,r.nama,r.hp,r.tgl,r.jam,r.jml,r.hadir??'',r.lay,r.st||'Pending',t,p,Math.max(0,t-p),r.ket];
   });
-  downloadCSV('Laporan_Reservasi_'+(a||'semua')+'.csv',[header,...body]);
+  const expHeader=['','','','','','','','','','Kategori Pengeluaran','Tanggal Keluar','Nominal Uang Keluar','Keterangan Pengeluaran'];
+  const expRows=exps.map(x=>['','','','','','','','','',x.kat,x.tgl,Number(x.nom)||0,x.ket]);
+  downloadCSV('Laporan_Reservasi_'+(a||'semua')+'.csv',[header,...body,[],['RINGKASAN UANG KELUAR (KEUANGAN)'],expHeader,...expRows]);
 };
 $('prt_lap').onclick=()=>{
   document.body.classList.add('printing-lap');
