@@ -40,7 +40,7 @@ select.st{padding:4px 6px;font-size:13px;width:auto}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .rt{min-width:0}
 #sync,#imp{margin-bottom:12px;font-size:13px}#sync{cursor:pointer}
-.rk{min-width:1620px}.rk th{white-space:nowrap}.rk input,.rk select{padding:4px 6px;font-size:13px}.rk input.n{width:62px}.rk input.t{width:125px}
+.rk{min-width:1760px}.rk th{white-space:nowrap}.rk input,.rk select{padding:4px 6px;font-size:13px}.rk input.n{width:62px}.rk input.t{width:125px}
 .chips{display:flex;flex-wrap:wrap;gap:4px;max-width:260px;margin-top:6px}.chips label{flex-direction:row;align-items:center;gap:3px;font-size:12px;border:1px solid var(--bd);border-radius:6px;padding:2px 6px;color:var(--tx)}.chips input{width:auto}.chips label.x{opacity:.4}
 details summary{cursor:pointer;font-size:13px;white-space:nowrap}tfoot td{font-weight:600}
 .hd{width:70px;padding:4px 6px;font-size:13px}
@@ -159,11 +159,16 @@ body{background:var(--pg)}
 .log-item{padding:8px 0;border-bottom:1px solid var(--bd);font-size:12px}
 @media print{
   body{background:#fff!important;color:#000!important}
-  #front,#app .top,#app .tabs,#app #v1,#app #v2,#app #v4,#app #v5,#app .no-print,.modal:not(#invModal){display:none!important}
+  #front,#app .top,#app .tabs,#app .no-print,.modal:not(#invModal){display:none!important}
   #app{max-width:none;padding:0}
-  #app #v3{display:block!important}
-  .rk{min-width:100%!important;font-size:10px}
-  .rk input,.rk select{border:0!important;background:transparent!important;padding:0!important;width:auto!important}
+  body.printing-lap #v1,body.printing-lap #v3,body.printing-lap #v4,body.printing-lap #v5{display:none!important}
+  body.printing-lap #v2{display:block!important}
+  body.printing-lap .rt{min-width:100%!important;font-size:11px}
+  body.printing-lap .bw{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body:not(.printing-lap) #v1,body:not(.printing-lap) #v2,body:not(.printing-lap) #v4,body:not(.printing-lap) #v5{display:none!important}
+  body:not(.printing-lap) #v3{display:block!important}
+  body:not(.printing-lap) .rk{min-width:100%!important;font-size:9.5px}
+  body:not(.printing-lap) .rk input,body:not(.printing-lap) .rk select{border:0!important;background:transparent!important;padding:0!important;width:auto!important}
 }
 @media(max-width:560px){
 #app{padding:10px 10px 40px}
@@ -270,7 +275,7 @@ body{background:var(--pg)}
 
   <!-- TAB 2: LAPORAN & GRAFIK -->
   <div id="v2" hidden>
-    <div class="card">
+    <div class="card no-print">
       <div class="fg">
         <label>Dari tanggal<input id="r1" type="date"></label>
         <label>Sampai tanggal<input id="r2" type="date"></label>
@@ -309,7 +314,7 @@ body{background:var(--pg)}
     <div class="card tw">
       <table class="rk">
         <thead>
-          <tr><th rowspan="2">No</th><th rowspan="2">Nama tamu</th><th rowspan="2">PIC / Guide</th><th rowspan="2">Jam</th><th rowspan="2">Peserta</th><th colspan="3">Jumlah perahu</th><th rowspan="2">Tim rescue</th><th colspan="3">Konsumsi</th><th rowspan="2">Saung</th><th rowspan="2">Lapangan</th><th rowspan="2">Keterangan</th></tr>
+          <tr><th rowspan="2">No</th><th rowspan="2">Nama tamu</th><th rowspan="2">Harga (Rekap)</th><th rowspan="2">PIC / Guide</th><th rowspan="2">Jam</th><th rowspan="2">Peserta</th><th colspan="3">Jumlah perahu</th><th rowspan="2">Tim rescue</th><th colspan="3">Konsumsi</th><th rowspan="2">Saung</th><th rowspan="2">Lapangan</th><th rowspan="2">Keterangan</th></tr>
           <tr><th>Trip 1</th><th>Trip 2</th><th>Trip 3</th><th>Kelapa</th><th>Snack</th><th>Makan</th></tr>
         </thead>
         <tbody id="kb"></tbody>
@@ -507,6 +512,8 @@ function paidTotal(r){
   return (r.pays||[]).reduce((s,p)=>s+(Number(p.amt)||0),0);
 }
 function netBill(r){
+  const k=r.rk||{};
+  if(k.harga!==undefined&&k.harga!==null&&k.harga!=='')return Math.max(0,+k.harga||0);
   const base=Number(r.tot)||0;
   if(typeof r.hadir==='number'&&r.jml>0)return Math.round(base/r.jml*r.hadir);
   return base;
@@ -821,7 +828,7 @@ function grp(rs,keyf){
     const k=keyf(r);
     m[k]=m[k]||{n:0,p:0,h:0,t:0,dp:0};
     m[k].n++;m[k].p+=r.jml;m[k].h+=hd(r);
-    if((r.st||'Pending')!=='Batal'){m[k].t+=eff(r);m[k].dp+=paidTotal(r)}
+    if((r.st||'Pending')!=='Batal'){m[k].t+=kHarga(r);m[k].dp+=paidTotal(r)}
   });
   return m;
 }
@@ -840,7 +847,7 @@ function lap(){
   const a=$('r1').value,b=$('r2').value,s=$('r3').value;
   const rs=data.filter(r=>(!a||r.tgl>=a)&&(!b||r.tgl<=b)&&(!s||(r.st||'Pending')===s));
   const aktif=rs.filter(r=>(r.st||'Pending')!=='Batal');
-  const inc=aktif.reduce((x,r)=>x+eff(r),0);
+  const inc=aktif.reduce((x,r)=>x+kHarga(r),0);
   const dpIn=aktif.reduce((x,r)=>x+paidTotal(r),0);
   const piutang=Math.max(0,inc-dpIn);
 
@@ -893,14 +900,19 @@ $('exp_csv').onclick=()=>{
   });
   downloadCSV('Laporan_Reservasi_'+(a||'semua')+'.csv',[header,...body]);
 };
-$('prt_lap').onclick=()=>window.print();
+$('prt_lap').onclick=()=>{
+  document.body.classList.add('printing-lap');
+  window.print();
+  setTimeout(()=>document.body.classList.remove('printing-lap'),500);
+};
+window.addEventListener('afterprint',()=>document.body.classList.remove('printing-lap'));
 
 // TAB 5: KEUANGAN & LABA BERSIH
 function finRender(){
   const a=$('f1').value,b=$('f2').value;
   const aktif=data.filter(r=>(r.st||'Pending')!=='Batal'&&(!a||r.tgl>=a)&&(!b||r.tgl<=b));
   const exps=(CFG.expenses||[]).filter(x=>(!a||x.tgl>=a)&&(!b||x.tgl<=b));
-  const omzet=aktif.reduce((s,r)=>s+eff(r),0);
+  const omzet=aktif.reduce((s,r)=>s+kHarga(r),0);
   const masuk=aktif.reduce((s,r)=>s+paidTotal(r),0);
   const keluar=exps.reduce((s,x)=>s+(Number(x.nom)||0),0);
   const laba=omzet-keluar;
@@ -1051,6 +1063,16 @@ $('s_save').addEventListener('click',async()=>{
 function kRows(){const d=$('k1').value,q=$('k2').value.toLowerCase();return data.filter(r=>r.tgl===d&&(r.st||'Pending')!=='Batal'&&r.nama.toLowerCase().includes(q)).sort((a,b)=>a.jam.localeCompare(b.jam))}
 function used(d,id){const s=new Set();data.forEach(r=>{if(r.tgl===d&&String(r.id)!==String(id)&&(r.st||'Pending')!=='Batal')((r.rk||{}).saung||[]).forEach(x=>s.add(x))});return s}
 function kPes(r){const k=r.rk||{};return k.peserta!==undefined?+k.peserta:(typeof r.hadir==='number'?r.hadir:r.jml)}
+function kHarga(r){
+  const k=r.rk||{};
+  if(k.harga!==undefined&&k.harga!==null&&k.harga!=='')return Math.max(0,+k.harga||0);
+  return eff(r);
+}
+function kHargaRaw(r){
+  const k=r.rk||{};
+  return (k.harga!==undefined&&k.harga!==null&&k.harga!=='')?Math.max(0,+k.harga||0):'';
+}
+
 
 function listOptions(csvStr,curVal,placeholder){
   const items=(csvStr||'').split(',').map(x=>x.trim()).filter(Boolean);
@@ -1077,9 +1099,12 @@ function kRender(){
 
   $('kb').innerHTML=rows.length?rows.map((r,i)=>{
     const sg=(r.rk||{}).saung||[],u=used(r.tgl,r.id);
+    const hRaw=kHargaRaw(r);
+    const hEff=kHarga(r);
     return `<tr>
       <td>${i+1}</td>
       <td><b>${esc(r.nama)}</b><br><small>${esc(r.lay)}</small></td>
+      <td><input class="t" style="width:118px" type="number" min="0" step="1000" data-rid="${r.id}" data-f="harga" value="${hRaw}" placeholder="${Math.round(eff(r))}"><br><small>Aktif: <b>${rp(hEff)}</b></small></td>
       ${guideSel(r)}
       <td>${esc(r.jam)}</td>
       <td><input class="n" type="number" min="0" data-rid="${r.id}" data-f="peserta" value="${kPes(r)}"></td>
@@ -1089,7 +1114,7 @@ function kRender(){
       <td><details><summary>${sg.length?sg.map(x=>'S'+x).join(', '):'Pilih saung'}</summary><div class="chips">${SG.map(n=>`<label class="${u.has(n)&&!sg.includes(n)?'x':''}"><input type="checkbox" data-rid="${r.id}" data-sg="${n}"${sg.includes(n)?' checked':''}${u.has(n)&&!sg.includes(n)?' disabled':''}>${n}</label>`).join('')}</div></details></td>
       ${txt(r,'lap')}${txt(r,'ket')}
     </tr>`;
-  }).join(''):'<tr><td colspan="15" class="empty">Tidak ada tamu pada tanggal ini.</td></tr>';
+  }).join(''):'<tr><td colspan="16" class="empty">Tidak ada tamu pada tanggal ini.</td></tr>';
   kTot();
 }
 
@@ -1099,7 +1124,8 @@ function kTot(){
   const t1=s('t1'),t2=s('t2'),t3=s('t3');
   const maxPerahu=+CFG.perahu||20;
 
-  $('kf').innerHTML=rows.length?`<tr><td colspan="4">Total</td><td>${pes}</td><td>${t1}</td><td>${t2}</td><td>${t3}</td><td></td><td>${s('kel')}</td><td>${s('snk')}</td><td>${s('mkn')}</td><td>${sg} saung</td><td></td><td></td></tr>`:'';
+  const totHarga=rows.reduce((x,r)=>x+kHarga(r),0);
+  $('kf').innerHTML=rows.length?`<tr><td colspan="2">Total</td><td><b>${rp(totHarga)}</b></td><td></td><td>${pes}</td><td>${t1}</td><td>${t2}</td><td>${t3}</td><td></td><td>${s('kel')}</td><td>${s('snk')}</td><td>${s('mkn')}</td><td>${sg} saung</td><td></td><td></td></tr>`:'';
   $('kh').textContent=$('k1').value?rows.length+' tamu pada '+fmt($('k1').value)+' (reservasi berstatus Batal tidak ditampilkan)':'Pilih tanggal acara.';
 
   // Peringatan kapasitas perahu per trip
@@ -1139,7 +1165,8 @@ $('wa_rekap').onclick=()=>{
   });
   lines.push(
     `--------------------------------`,
-    `*TOTAL KEBUTUHAN:*`,
+    `*TOTAL KEBUTUHAN & HARGA REKAP:*`,
+    `Total Harga Rekap: *${rp(rows.reduce((x,r)=>x+kHarga(r),0))}*`,
     `Perahu: T1=${s('t1')}, T2=${s('t2')}, T3=${s('t3')}`,
     `Konsumsi: Kelapa=${s('kel')}, Snack=${s('snk')}, Makan=${s('mkn')}`
   );
@@ -1153,10 +1180,10 @@ $('wa_rekap').onclick=()=>{
 
 $('csv_rekap').onclick=()=>{
   const d=$('k1').value,rows=kRows();
-  const header=['No','Nama Tamu','Guide/PIC','Jam','Peserta','Perahu Trip 1','Perahu Trip 2','Perahu Trip 3','Tim Rescue','Kelapa','Snack','Makan','Saung','Lapangan','Keterangan'];
+  const header=['No','Nama Tamu','Harga (Rekap)','Guide/PIC','Jam','Peserta','Perahu Trip 1','Perahu Trip 2','Perahu Trip 3','Tim Rescue','Kelapa','Snack','Makan','Saung','Lapangan','Keterangan'];
   const body=rows.map((r,i)=>{
     const k=r.rk||{};
-    return [i+1,r.nama,k.pic||'',r.jam,kPes(r),k.t1||0,k.t2||0,k.t3||0,k.resc||'',k.kel||0,k.snk||0,k.mkn||0,(k.saung||[]).map(x=>'S'+x).join(', '),k.lap||'',k.ket||''];
+    return [i+1,r.nama,kHarga(r),k.pic||'',r.jam,kPes(r),k.t1||0,k.t2||0,k.t3||0,k.resc||'',k.kel||0,k.snk||0,k.mkn||0,(k.saung||[]).map(x=>'S'+x).join(', '),k.lap||'',k.ket||''];
   });
   downloadCSV('Rekap_Lapangan_'+(d||'hari')+'.csv',[header,...body]);
 };
@@ -1170,6 +1197,12 @@ $('kb').addEventListener('change',e=>{
     const f=t.dataset.f;
     if(t.type==='number'){k[f]=t.value===''?undefined:Math.max(0,parseInt(t.value,10)||0)}
     else{k[f]=t.value.trim()}
+    if(f==='harga'){
+      const tr=t.closest('tr');
+      if(tr){const sm=tr.querySelector('small b');if(sm)sm.textContent=rp(kHarga(r));}
+      if(!$('v2').hidden)lap();
+      if(!$('v5').hidden)finRender();
+    }
   }else if(t.dataset.sg){
     const n=+t.dataset.sg;k.saung=k.saung||[];
     if(t.checked){if(!k.saung.includes(n))k.saung.push(n)}
